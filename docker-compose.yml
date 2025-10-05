@@ -1,0 +1,84 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: qcdh_postgres
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: qcdh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  airflow-init:
+    image: qcdh_airflow:latest
+    build:
+      context: .
+      dockerfile: docker/airflow.Dockerfile
+    entrypoint: ["/bin/bash","-lc","set -euxo pipefail; echo STEP1_WHOAMI; whoami; id; echo STEP2_PATH; which airflow || (echo 'airflow not found' && exit 1); echo STEP3_MKDIR; mkdir -p /opt/airflow/{dags,logs,plugins}; echo STEP4_ENV; echo AIRFLOW_HOME=$AIRFLOW_HOME; echo CORE_CONN=$AIRFLOW__CORE__SQL_ALCHEMY_CONN; echo STEP5_RESET; airflow db reset -y || { echo FAIL_RESET; exit 1; }; echo STEP6_INIT; airflow db init || { echo FAIL_INIT; exit 1; }; echo STEP7_UPGRADE; airflow db upgrade || { echo FAIL_UPGRADE; exit 1; }; echo STEP8_CHECK; airflow db check || { echo FAIL_CHECK; exit 1; }; echo STEP9_USER; airflow users create --role Admin --username airflow --password airflow --firstname A --lastname I --email a@i || true; echo STEP10_DONE; sleep 2"]
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW_HOME: /opt/airflow
+      AIRFLOW__CORE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres:5432/qcdh
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres:5432/qcdh
+      PYTHONPATH: /opt/airflow/dags:/opt/airflow
+      KAGGLE_CONFIG_DIR: /opt/airflow/.kaggle
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: qcdh
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+    user: "50000:0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./include:/opt/airflow/include
+      - ./docker/requirements.txt:/requirements.txt:ro
+      - C:/Users/hcame/.kaggle/kaggle.json:/opt/airflow/.kaggle/kaggle.json:ro
+
+  airflow:
+    image: qcdh_airflow:latest
+    container_name: qcdh_airflow
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__WEBSERVER__SECRET_KEY: "example_secret_key"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres:5432/qcdh
+      AIRFLOW__CORE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres:5432/qcdh
+      AIRFLOW__CORE__FERNET_KEY: "uE4Gy9c0qBLkV3k4xZb9vVv6V_dJYk1o9xbO4KpQn5Q="
+      PYTHONPATH: /opt/airflow/dags:/opt/airflow
+      KAGGLE_CONFIG_DIR: /opt/airflow/.kaggle
+      AIRFLOW_HOME: /opt/airflow
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: qcdh
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      DATA_DIR: /opt/airflow/dags/data
+    user: "50000:0"
+    ports:
+      - "8080:8080"
+    command: standalone
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./include:/opt/airflow/include
+      - ./docker/requirements.txt:/requirements.txt:ro
+      - C:/Users/hcame/.kaggle/kaggle.json:/opt/airflow/.kaggle/kaggle.json:ro
+      # WSL example (uncomment if needed):
+      # - /mnt/c/Users/hcame/.kaggle/kaggle.json:/opt/airflow/.kaggle/kaggle.json:ro
+
+volumes:
+  pg_data: {}

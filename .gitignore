@@ -1,0 +1,114 @@
+# ===============================
+# Project .gitignore for quality_control_datahub
+# Technologies: Python 3.11, Airflow, PySpark, Docker, Postgres
+# ===============================
+
+# --- Python bytecode / cache ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+*.pyd.dSYM
+
+# --- Package / build artifacts ---
+build/
+dist/
+.eggs/
+*.egg-info/
+*.egg
+pip-wheel-metadata/
+.wheel/
+
+# --- Virtual environments ---
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.venv/
+venv/
+ENV/
+env/
+
+# --- Airflow runtime artifacts ---
+logs/
+airflow_logs/
+airflow.cfg
+unittests.cfg
+# Airflow standalone auto-created admin password file (if any)
+standalone_admin_password.txt
+
+# --- Spark / PySpark temp/metastore ---
+metastore_db/
+derby.log
+spark-warehouse/
+
+# --- Local data outputs (raw & curated) ---
+# Keep directory structure but ignore file contents.
+# If you want sample fixtures, add them explicitly with ! pattern below.
+dags/data/raw/*
+dags/data/curated/*
+!dags/data/.gitkeep
+
+# Common analytical file formats
+*.parquet
+*.orc
+*.delta
+
+# --- Kaggle credentials (never commit secrets) ---
+.kaggle/
+kaggle.json
+
+# --- Editor / IDE ---
+.vscode/
+.history/
+.idea/
+*.swp
+*.swo
+*.code-workspace
+
+# --- OS / filesystem noise ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Tests / tooling caches ---
+.pytest_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+.cache/
+pytestdebug.log
+
+# --- Jupyter / IPython ---
+.ipynb_checkpoints/
+*.ipynb
+
+# --- Docker / Compose artifacts ---
+*.pid
+*.log
+# Compose override files used locally
+/docker-compose.override.yml
+
+# --- Others / security ---
+*.pem
+*.crt
+*.key
+
+# --- Ignore temporary files produced during debugging ---
+*.tmp
+*.temp
+~$*
+
+# --- Node / front-end (in case added later) ---
+node_modules/
+
+# Keep SQL, DAGs, code & config templates
+!dags/**/.py
+!dags/**/*.sql
+
+# End of file
